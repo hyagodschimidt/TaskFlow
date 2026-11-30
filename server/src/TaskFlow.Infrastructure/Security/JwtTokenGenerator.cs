@@ -11,19 +11,20 @@ namespace TaskFlow.Infrastructure.Security
     {
         private readonly JwtSettings _settings = options.Value;
        
-        private List<Claim> GetClaims(int userId, int companyId, UserRole role)
+        private List<Claim> GetClaims(int userId, int companyId, UserRole role, int tokenVersion)
         {
             return new List<Claim>
             {
                 new Claim(ClaimTypes.NameIdentifier, userId.ToString()),
                 new Claim("CompanyId", companyId.ToString()),
-                new Claim(ClaimTypes.Role, role.ToString())
+                new Claim(ClaimTypes.Role, role.ToString()),
+                new Claim("TokenVersion", tokenVersion.ToString())
             };
         }
         
-        public string GenerateToken(int userId, int companyId, UserRole role)
+        public string GenerateToken(int userId, int companyId, UserRole role, int tokenVersion)
         {
-            var claims = GetClaims(userId, companyId, role);
+            var claims = GetClaims(userId, companyId, role, tokenVersion);
             var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_settings.Key));
             var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
             var token = new JwtSecurityToken(

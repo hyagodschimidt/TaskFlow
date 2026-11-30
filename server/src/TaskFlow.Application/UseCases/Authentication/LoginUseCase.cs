@@ -46,7 +46,7 @@ namespace TaskFlow.Application.UseCases.Authentication
                 throw new InvalidCredentialsException("Email or password is invalid");
             }
 
-            var token = _tokenGenerator.GenerateToken(user.Id, user.CompanyId, user.Role);
+            var token = _tokenGenerator.GenerateToken(user.Id, user.CompanyId, user.Role, user.TokenVersion);
 
             return new AuthResponse { Token = token };
         }
