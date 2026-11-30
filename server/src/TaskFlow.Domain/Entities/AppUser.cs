@@ -12,6 +12,8 @@ public class AppUser
     public int CompanyId { get; private set; }
     public UserRole Role { get; private set; }
 
+    public int TokenVersion { get; private set; } = 1;
+
     private AppUser()
     {
     }
@@ -46,5 +48,6 @@ public class AppUser
         }
 
         Role = newRole;
+        TokenVersion++;
     }
 }

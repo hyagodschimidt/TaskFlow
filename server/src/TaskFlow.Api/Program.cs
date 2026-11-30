@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
+using System.Security.Claims;
 using System.Text;
 using TaskFlow.Api.Authentication;
 using TaskFlow.Api.Middlewares;
@@ -59,6 +60,39 @@ builder.Services
                 Encoding.UTF8.GetBytes(settings.Key)),
             ValidateIssuerSigningKey = true
         };
+        options.Events = new JwtBearerEvents
+        {
+            OnTokenValidated = async context =>
+            {
+                var userIdClaim = context.Principal?
+                    .FindFirst(ClaimTypes.NameIdentifier);
+                if (!int.TryParse(userIdClaim?.Value, out int userId))
+                {
+                    context.Fail("Invalid user ID in token.");
+                    return;
+                }
+                var tokenVersionClaim = context.Principal?
+                    .FindFirst("TokenVersion");
+                if (!int.TryParse(tokenVersionClaim?.Value, out int tokenVersion))
+                {
+                    context.Fail("Invalid token version in token.");
+                    return;
+                }
+
+                var repository = context.HttpContext.RequestServices
+                    .GetRequiredService<IAppUserRepository>();
+
+                var user = await repository.GetByIdAsync(userId);
+
+                if (user == null || user.TokenVersion != tokenVersion)
+                {
+                    context.Fail("Token version mismatch.");
+                    return;
+                }
+
+                return;
+            }
+        };
     });
 
 builder.Services
@@ -84,7 +118,7 @@ builder.Services.AddScoped<ICreateAppUserUseCase, CreateAppUserUseCase>();
 builder.Services.AddScoped<IAppUserRepository, AppUserRepository>();
 builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
 builder.Services.AddScoped<ITaskItemRepository, TaskItemRepository>();
-builder.Services.AddScoped<ICompanyRepository, CompanyRepository>();        
+builder.Services.AddScoped<ICompanyRepository, CompanyRepository>();
 builder.Services.AddScoped<ICurrentUser, CurrentUser>();
 builder.Services.AddScoped<ITokenGenerator, JwtTokenGenerator>();
 builder.Services.AddScoped<IPasswordHasher, BCryptPasswordHasher>();
